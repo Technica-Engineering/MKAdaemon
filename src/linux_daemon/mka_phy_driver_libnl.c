@@ -508,6 +508,46 @@ static bool cipher_suites_are_equivalent(uint64_t cipher_suite_a, uint64_t ciphe
     return false;
 }
 
+#ifdef CONFIG_MACSEC_HW_OFFLOAD
+/**
+ * @brief Request MACsec hardware offloading for a link according to the configured mode.
+ *
+ * @param[in] link      MACsec link to be created
+ * @param[in] mode      Configured MACsec implementation ("drv_macsec_mode")
+ *
+ * @return MKA_OK if no offloading is configured or offloading was requested,
+ *         MKA_NOT_OK if libnl rejected the request
+ */
+static t_MKA_result set_offload(struct rtnl_link *link, t_MACsec_mode mode)
+{
+    t_MKA_result result = MKA_OK;
+    int32_t err = 0;
+
+    switch (mode) {
+    case MKA_MACSEC_OFFLOADING_PHY:
+        MKA_LOG_DEBUG1("MACsec PHY offloading requested");
+        err = rtnl_link_macsec_set_offload(link, (uint8_t)MACSEC_OFFLOAD_PHY);
+        break;
+
+    case MKA_MACSEC_OFFLOADING_MAC:
+        MKA_LOG_DEBUG1("MACsec MAC offloading requested");
+        err = rtnl_link_macsec_set_offload(link, (uint8_t)MACSEC_OFFLOAD_MAC);
+        break;
+
+    default:
+        // Software MACsec or media converter: no offloading in the kernel
+        break;
+    }
+
+    if (err < 0) {
+        MKA_LOG_ERROR("couldn't request MACsec offloading: err %d", (int)err);
+        result = MKA_NOT_OK;
+    }
+
+    return result;
+}
+#endif // CONFIG_MACSEC_HW_OFFLOAD
+
 static int macsec_drv_create_transmit_sc(
     t_MKA_bus bus,
     t_MKA_libnl_status *my_libnl_status,
@@ -558,19 +598,20 @@ static int macsec_drv_create_transmit_sc(
     set_xpn_flag(my_libnl_status);
 #endif // CONFIG_MACSEC_XPN_SUPPORT
 
-
-    my_libnl_status->created_link = true;
-
     // If requested hardware offload, set it:
 #ifdef CONFIG_MACSEC_HW_OFFLOAD
-    if (MKA_MACSEC_OFFLOADING == cfg->impl.mode)
-    {
-        MKA_LOG_DEBUG1("MACsec offloading requested");
-        rtnl_link_macsec_set_offload(link, true);
+    if (MKA_OK != set_offload(link, cfg->impl.mode)) {
+        rtnl_link_put(link);
+        return MKA_NOT_OK;
     }
 #else // compiled without offloading
-    MKA_ASSERT(MKA_MACSEC_OFFLOADING != cfg->impl.mode, "While configuring bus %i, hardware offload is requested but not supported. If your phy offloading capable, and does your driver support it?", bus);
+    MKA_ASSERT((MKA_MACSEC_OFFLOADING_PHY != cfg->impl.mode) &&
+            (MKA_MACSEC_OFFLOADING_MAC != cfg->impl.mode),
+            "While configuring bus %i, hardware offload is requested but not supported. "
+            "Is your PHY or MAC offloading capable, and does your driver support it?", bus);
 #endif
+
+    my_libnl_status->created_link = true;
 
     err = rtnl_link_add(my_libnl_status->nl_sk, link, NLM_F_CREATE);
     rtnl_link_put(link);

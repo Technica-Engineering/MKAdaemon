@@ -1111,14 +1111,18 @@ static bool parse_elem_drv_macsec_mode(yaml_parser_t *parser, yaml_event_t *even
     else if (STR_EQUAL("SOFTWARE", event->data.scalar.value)) {
         cfg->impl.mode = MKA_MACSEC_SOFTWARE;
     }
-    else if (STR_EQUAL("OFFLOADING", event->data.scalar.value)) {
-        cfg->impl.mode = MKA_MACSEC_OFFLOADING;
+    else if (STR_EQUAL("OFFLOADING_PHY", event->data.scalar.value)) {
+        cfg->impl.mode = MKA_MACSEC_OFFLOADING_PHY;
+    }
+    else if (STR_EQUAL("OFFLOADING_MAC", event->data.scalar.value)) {
+        cfg->impl.mode = MKA_MACSEC_OFFLOADING_MAC;
     }
     else if (STR_EQUAL("MEDIACONVERTER", event->data.scalar.value)) {
         cfg->impl.mode = MKA_MACSEC_MEDIACONVERTER;
     }
     else {
-        FATAL_AT(event, "while importing [%s], value [%s] invalid, possible values {software, offloading, mediaconverter}",
+        FATAL_AT(event, "while importing [%s], value [%s] invalid, possible values "
+                "{software, offloading_phy, offloading_mac, mediaconverter}",
                 elem->name, event->data.scalar.value);
         result = false;
     }
