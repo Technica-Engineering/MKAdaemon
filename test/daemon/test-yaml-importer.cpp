@@ -606,6 +606,13 @@ TEST_F(ImportErrors, InvalidMacsecDriverMode) {
     ASSERT_THAT(import(), Eq(nullptr));
 }
 
+TEST_F(ImportErrors, AmbiguousMacsecDriverMode) {
+    // Offloading must name its target, PHY or MAC
+    if0->drv_macsec_mode = "offloading";
+    EXPECT_CALL(mocks, print_action(LoggingMessageContains("possible values"), _));
+    ASSERT_THAT(import(), Eq(nullptr));
+}
+
 TEST_F(ImportErrors, InvalidVlanBypass) {
     if0->drv_macsec_mode = "mediaconverter";
     if0->mc_uart = "/dev/ttyUSB0";
@@ -822,6 +829,28 @@ TEST_P(TestCipherLevels, Decode) {
 
     ASSERT_THAT(import(), Ne(nullptr));
     ASSERT_THAT(test_config->bus_config[0].impl.cipher_preference[0], Eq(expected)) << "test case: " << encoded;
+}
+
+struct TestMacsecDriverModes : public BasicTest,
+    public ::testing::WithParamInterface<std::tuple<char const*, t_MACsec_mode>>
+{
+    char const*encoded      = std::get<0>(GetParam());
+    t_MACsec_mode expected  = std::get<1>(GetParam());
+};
+
+INSTANTIATE_TEST_SUITE_P(MacsecDriverModes, TestMacsecDriverModes, ::testing::Values(
+    std::make_tuple("software",         MKA_MACSEC_SOFTWARE),
+    std::make_tuple("offloading_phy",   MKA_MACSEC_OFFLOADING_PHY),
+    std::make_tuple("OFFLOADING_PHY",   MKA_MACSEC_OFFLOADING_PHY),
+    std::make_tuple("offloading_mac",   MKA_MACSEC_OFFLOADING_MAC),
+    std::make_tuple("OFFLOADING_MAC",   MKA_MACSEC_OFFLOADING_MAC)
+));
+
+TEST_P(TestMacsecDriverModes, Decode) {
+    if0->drv_macsec_mode = encoded;
+
+    ASSERT_THAT(import(), Ne(nullptr));
+    ASSERT_THAT(test_config->bus_config[0].impl.mode, Eq(expected)) << "test case: " << encoded;
 }
 
 struct TestMediaConverterSettings : public BasicTest { };

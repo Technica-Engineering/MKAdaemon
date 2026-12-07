@@ -97,10 +97,12 @@ extern "C" {
 //NOTE: This configuration structure depends on OS system, so it cannot be
 //      inside types file.
 
+/// MACsec implementation of a bus (setting "drv_macsec_mode")
 typedef enum {
-    MKA_MACSEC_SOFTWARE,
-    MKA_MACSEC_OFFLOADING,
-    MKA_MACSEC_MEDIACONVERTER
+    MKA_MACSEC_SOFTWARE,            ///< Linux MACsec in software
+    MKA_MACSEC_OFFLOADING_PHY,      ///< Linux MACsec offloaded to the PHY (MACSEC_OFFLOAD_PHY)
+    MKA_MACSEC_MEDIACONVERTER,      ///< Media converter controlled via UART
+    MKA_MACSEC_OFFLOADING_MAC       ///< Linux MACsec offloaded to the MAC (MACSEC_OFFLOAD_MAC)
 } t_MACsec_mode;
 
 /// Global configuration (no status variables included from IEEE802.1X data model)

@@ -224,10 +224,13 @@ secy_polling_ms: 500
 #    cak: 50 7C C3 BE C3 DA 4C C7 4B 7F 10 12 11 DF 74 6C
 #    ckn: 12 34
 
-#### Setting "macsec_mode", part of interface settings.
+#### Setting "drv_macsec_mode", part of interface settings.
 # Selects MACsec mode. Possible settings:
 #   SOFTWARE        -> Uses OS stack for MACsec protection
-#   OFFLOADING      -> Uses HW acceleration for MACsec protection (requires libnl and PHY driver support)
+#   OFFLOADING_PHY  -> Uses HW acceleration of the PHY for MACsec protection
+#                      (requires libnl and PHY driver support)
+#   OFFLOADING_MAC  -> Uses HW acceleration of the MAC for MACsec protection
+#                      (requires libnl and MAC driver support)
 #
 # Example:
 #    drv_macsec_mode: software
