@@ -72,7 +72,8 @@ void MKA_log_from_func(uint8_t const level, const char *const function,
         uint32_t const line, const char *const fmt, ...)
 {
     va_list args;
-    static const char level_str[LEVELS_TOTAL][LEVEL_STR_LENGTH] = {
+    // One more byte for the terminating NUL, which is not copied.
+    static const char level_str[LEVELS_TOTAL][LEVEL_STR_LENGTH + 1U] = {
         //lint -e{786} string cocatenation preferrable to trigraph interpretation
         //lint -e{784} '\0' character is not part of the string, this is expected
         "?" "?" "?" "  |", "ERROR|", "WARN |", "INFO |", "DEBUG|",
